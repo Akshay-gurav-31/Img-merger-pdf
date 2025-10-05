@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IMGzer - Convert Images to PDF</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+  <script src="https://unpkg.com/downloadjs@1.4.7"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    :root {
+      --primary-50: #fdf2f8;
+      --primary-100: #fce7f3;
+      --primary-500: #ec4899;
+      --primary-600: #db2777;
+      --primary-700: #be185d;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .drag-active {
+      background-color: rgba(236, 72, 153, 0.1);
+      border-color: var(--primary-500);
+    }
+    .thumbnail {
+      transition: all 0.2s ease;
+    }
+    .thumbnail:hover {
+      transform: scale(1.02);
+    }
+    .sortable-ghost {
+      opacity: 0.4;
+    }
+    .sortable-chosen {
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+    /* Dark mode styles */
+    .dark .drag-active {
+      background-color: rgba(236, 72, 153, 0.2);
+    }
+    /* Custom scrollbar */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 10px;
+    }
+    .dark .custom-scrollbar::-webkit-scrollbar-track {
+      background: #374151;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 10px;
+    }
+    .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #6b7280;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 transition-colors duration-200">
+  <div class="container mx-auto px-4 py-6 max-w-6xl">
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row justify-between items-center mb-8">
+      <h1 class="text-3xl font-bold text-pink-500 mb-4 sm:mb-0">IMGzer</h1>
+      <div class="flex items-center space-x-4">
+        <button id="themeToggle" class="p-2 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+          <svg id="sunIcon" class="w-5 h-5 text-yellow-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd"></path>
+          </svg>
+          <svg id="moonIcon" class="w-5 h-5 text-indigo-400 hidden" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+            <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <!-- Left Column - Image Upload & Thumbnails -->
+      <div class="lg:col-span-2">
+        <!-- Upload Area -->
+        <div id="uploadArea" class="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg p-8 text-center mb-6 transition-colors">
+          <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <div class="mt-4 flex flex-col sm:flex-row justify-center text-sm text-gray-600 dark:text-gray-400">
+            <label for="fileInput" class="relative cursor-pointer rounded-md font-medium text-pink-600 dark:text-pink-400 hover:text-pink-500 focus-within:outline-none">
+              <span>Upload images</span>
+              <input id="fileInput" type="file" class="sr-only" multiple accept="image/jpeg,image/png,image/webp,image/gif">
+            </label>
+            <p class="pl-1">or drag and drop</p>
+          </div>
+          <p class="text-xs text-gray-500 dark:text-gray-500 mt-2">JPEG, PNG, WebP, GIF up to 10MB each</p>
+          <button id="pasteBtn" class="mt-4 bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors">Paste from clipboard</button>
+        </div>
+
+        <!-- Thumbnails List -->
+        <div id="thumbnailsContainer" class="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 min-h-[200px] hidden">
+          <h2 class="text-lg font-semibold mb-4">Images <span id="imageCount" class="text-pink-500">(0)</span></h2>
+          <div id="thumbnailsList" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 max-h-[400px] overflow-y-auto custom-scrollbar">
+            <!-- Thumbnails will be added here dynamically -->
+          </div>
+          <div class="mt-4 flex justify-between">
+            <button id="clearAllBtn" class="text-red-500 hover:text-red-700 text-sm font-medium">Clear All</button>
+            <div class="text-sm text-gray-500 dark:text-gray-400">
+              Drag to reorder
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column - Settings -->
+      <div class="lg:col-span-1">
+        <div class="bg-gray-50 dark:bg-gray-800 rounded-lg p-6 sticky top-6">
+          <h2 class="text-lg font-semibold mb-4">PDF Settings</h2>
+          
+          <!-- Filename -->
+          <div class="mb-4">
+            <label for="filename" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Filename</label>
+            <input type="text" id="filename" value="IMGzer-export.pdf" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-pink-500 focus:border-pink-500 dark:bg-gray-700 dark:text-white">
+          </div>
+
+          <!-- Page Size -->
+          <div class="mb-4">
+            <label for="pageSize" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Page Size</label>
+            <select id="pageSize" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-pink-500 focus:border-pink-500 dark:bg-gray-700 dark:text-white">
+              <option value="A4">A4</option>
+              <option value="Letter">Letter</option>
+            </select>
+          </div>
+
+          <!-- Orientation -->
+          <div class="mb-4">
+            <label for="orientation" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Orientation</label>
+            <select id="orientation" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-pink-500 focus:border-pink-500 dark:bg-gray-700 dark:text-white">
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+            </select>
+          </div>
+
+          <!-- Fit Mode -->
+          <div class="mb-4">
+            <label for="fitMode" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Image Fit</label>
+            <select id="fitMode" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-pink-500 focus:border-pink-500 dark:bg-gray-700 dark:text-white">
+              <option value="contain">Contain (fit entire image)</option>
+              <option value="cover">Cover (fill page)</option>
+            </select>
+          </div>
+
+          <!-- Quality Presets -->
+          <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Quality Preset</label>
+            <div class="flex space-x-2">
+              <button data-quality="0.7" class="quality-preset flex-1 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 py-2 px-3 rounded text-sm transition-colors">Low</button>
+              <button data-quality="0.85" class="quality-preset flex-1 bg-pink-500 text-white py-2 px-3 rounded text-sm transition-colors">Medium</button>
+              <button data-quality="1.0" class="quality-preset flex-1 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 py-2 px-3 rounded text-sm transition-colors">High</button>
+            </div>
+          </div>
+
+          <!-- Quality Slider -->
+          <div class="mb-6">
+            <div class="flex justify-between mb-1">
+              <label for="quality" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Quality: <span id="qualityValue">0.9</span></label>
+              <span id="estimatedSize" class="text-xs text-gray-500 dark:text-gray-400">Estimated: -- MB</span>
+            </div>
+            <input type="range" id="quality" min="0.5" max="1.0" step="0.05" value="0.9" class="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-pink-500">
+          </div>
+
+          <!-- Generate Button -->
+          <button id="generateBtn" class="w-full bg-pink-500 hover:bg-pink-600 text-white font-medium py-3 px-4 rounded-md transition-colors flex justify-center items-center disabled:opacity-50 disabled:cursor-not-allowed">
+            Generate & Download PDF
+          </button>
+
+          <!-- Progress Bar -->
+          <div id="progressContainer" class="mt-4 hidden">
+            <div class="flex justify-between text-sm mb-1">
+              <span>Generating PDF...</span>
+              <span id="progressPercent">0%</span>
+            </div>
+            <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
+              <div id="progressBar" class="bg-pink-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <button id="cancelBtn" class="mt-2 text-sm text-red-500 hover:text-red-700 font-medium">Cancel</button>
+          </div>
+
+          <!-- Download Link -->
+          <div id="downloadLinkContainer" class="mt-4 hidden text-center">
+            <a id="downloadLink" class="inline-block bg-green-500 hover:bg-green-600 text-white font-medium py-2 px-4 rounded-md transition-colors">Download PDF</a>
+            <button id="newTabBtn" class="mt-2 block w-full text-pink-500 hover:text-pink-700 text-sm font-medium">Open in new tab</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Image Preview Modal -->
+    <div id="previewModal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 hidden p-4">
+      <div class="bg-white dark:bg-gray-800 rounded-lg max-w-4xl max-h-full overflow-auto">
+        <div class="flex justify-between items-center p-4 border-b border-gray-200 dark:border-gray-700">
+          <h3 class="text-lg font-medium">Image Preview</h3>
+          <button id="closePreview" class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="p-4 flex justify-center">
+          <img id="previewImage" src="" alt="Preview" class="max-w-full max-h-[70vh] object-contain">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Production-ready IMGzer app - Test on iOS Safari by opening this file directly
+    // Compatible with Chrome, Firefox, Safari, Edge (desktop and mobile)
+    
+    // State management
+    const state = {
+      images: [],
+      isGenerating: false,
+      cancelGeneration: false,
+      darkMode: localStorage.getItem('darkMode') === 'true'
+    };
+
+    // DOM elements
+    const elements = {
+      uploadArea: document.getElementById('uploadArea'),
+      fileInput: document.getElementById('fileInput'),
+      pasteBtn: document.getElementById('pasteBtn'),
+      thumbnailsContainer: document.getElementById('thumbnailsContainer'),
+      thumbnailsList: document.getElementById('thumbnailsList'),
+      imageCount: document.getElementById('imageCount'),
+      clearAllBtn: document.getElementById('clearAllBtn'),
+      filename: document.getElementById('filename'),
+      pageSize: document.getElementById('pageSize'),
+      orientation: document.getElementById('orientation'),
+      fitMode: document.getElementById('fitMode'),
+      quality: document.getElementById('quality'),
+      qualityValue: document.getElementById('qualityValue'),
+      estimatedSize: document.getElementById('estimatedSize'),
+      generateBtn: document.getElementById('generateBtn'),
+      progressContainer: document.getElementById('progressContainer'),
+      progressBar: document.getElementById('progressBar'),
+      progressPercent: document.getElementById('progressPercent'),
+      cancelBtn: document.getElementById('cancelBtn'),
+      downloadLinkContainer: document.getElementById('downloadLinkContainer'),
+      downloadLink: document.getElementById('downloadLink'),
+      newTabBtn: document.getElementById('newTabBtn'),
+      previewModal: document.getElementById('previewModal'),
+      previewImage: document.getElementById('previewImage'),
+      closePreview: document.getElementById('closePreview'),
+      themeToggle: document.getElementById('themeToggle'),
+      sunIcon: document.getElementById('sunIcon'),
+      moonIcon: document.getElementById('moonIcon'),
+      qualityPresets: document.querySelectorAll('.quality-preset')
+    };
+
+    // Initialize app
+    function init() {
+      setupEventListeners();
+      applyDarkMode(state.darkMode);
+      updateEstimatedSize();
+    }
+
+    // Set up all event listeners
+    function setupEventListeners() {
+      // File input
+      elements.fileInput.addEventListener('change', handleFileSelect);
+      
+      // Drag and drop
+      elements.uploadArea.addEventListener('dragover', handleDragOver);
+      elements.uploadArea.addEventListener('dragleave', handleDragLeave);
+      elements.uploadArea.addEventListener('drop', handleDrop);
+      
+      // Paste from clipboard
+      elements.pasteBtn.addEventListener('click', handlePasteClick);
+      document.addEventListener('paste', handlePaste);
+      
+      // Clear all images
+      elements.clearAllBtn.addEventListener('click', clearAllImages);
+      
+      // PDF settings
+      elements.quality.addEventListener('input', updateQualityValue);
+      elements.quality.addEventListener('change', updateEstimatedSize);
+      elements.pageSize.addEventListener('change', updateEstimatedSize);
+      elements.orientation.addEventListener('change', updateEstimatedSize);
+      elements.fitMode.addEventListener('change', updateEstimatedSize);
+      
+      // Quality presets
+      elements.qualityPresets.forEach(preset => {
+        preset.addEventListener('click', () => {
+          const quality = parseFloat(preset.dataset.quality);
+          elements.quality.value = quality;
+          updateQualityValue();
+          updateEstimatedSize();
+          
+          // Update active state
+          elements.qualityPresets.forEach(p => p.classList.remove('bg-pink-500', 'text-white'));
+          elements.qualityPresets.forEach(p => p.classList.add('bg-gray-200', 'dark:bg-gray-700', 'text-gray-800', 'dark:text-gray-200'));
+          preset.classList.remove('bg-gray-200', 'dark:bg-gray-700', 'text-gray-800', 'dark:text-gray-200');
+          preset.classList.add('bg-pink-500', 'text-white');
+        });
+      });
+      
+      // Generate PDF
+      elements.generateBtn.addEventListener('click', generatePDF);
+      
+      // Cancel generation
+      elements.cancelBtn.addEventListener('click', cancelPDFGeneration);
+      
+      // Download links
+      elements.newTabBtn.addEventListener('click', openPDFInNewTab);
+      
+      // Image preview
+      elements.closePreview.addEventListener('click', closePreview);
+      elements.previewModal.addEventListener('click', (e) => {
+        if (e.target === elements.previewModal) closePreview();
+      });
+      
+      // Theme toggle
+      elements.themeToggle.addEventListener('click', toggleDarkMode);
+      
+      // Keyboard shortcuts
+      document.addEventListener('keydown', handleKeyboardShortcuts);
+    }
+
+    // Handle file selection from input
+    function handleFileSelect(e) {
+      const files = Array.from(e.target.files);
+      processFiles(files);
+      elements.fileInput.value = ''; // Reset input
+    }
+
+    // Handle drag over event
+    function handleDragOver(e) {
+      e.preventDefault();
+      elements.uploadArea.classList.add('drag-active');
+    }
+
+    // Handle drag leave event
+    function handleDragLeave(e) {
+      e.preventDefault();
+      if (!elements.uploadArea.contains(e.relatedTarget)) {
+        elements.uploadArea.classList.remove('drag-active');
+      }
+    }
+
+    // Handle drop event
+    function handleDrop(e) {
+      e.preventDefault();
+      elements.uploadArea.classList.remove('drag-active');
+      
+      const files = Array.from(e.dataTransfer.files);
+      processFiles(files);
+    }
+
+    // Handle paste from clipboard
+    function handlePaste(e) {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      
+      const files = [];
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item.type.indexOf('image') !== -1) {
+          const file = item.getAsFile();
+          if (file) files.push(file);
+        }
+      }
+      
+      if (files.length > 0) {
+        processFiles(files);
+      }
+    }
+
+    // Handle paste button click
+    function handlePasteClick() {
+      // Show a message since we can't programmatically trigger paste
+      alert('Press Ctrl+V (Cmd+V on Mac) to paste an image from clipboard, or use the file upload.');
+    }
+
+    // Process uploaded files
+    function processFiles(files) {
+      const imageFiles = files.filter(file => file.type.match('image.*'));
+      
+      if (imageFiles.length === 0) {
+        alert('Please select valid image files (JPEG, PNG, WebP, or GIF).');
+        return;
+      }
+      
+      // Check file sizes (max 10MB each)
+      const oversizedFiles = imageFiles.filter(file => file.size > 10 * 1024 * 1024);
+      if (oversizedFiles.length > 0) {
+        alert('Some files exceed the 10MB size limit and were skipped.');
+        imageFiles.splice(imageFiles.indexOf(oversizedFiles[0]), oversizedFiles.length);
+      }
+      
+      // Process each file
+      imageFiles.forEach(file => {
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+          const imageData = {
+            id: generateId(),
+            file: file,
+            dataUrl: e.target.result,
+            name: file.name,
+            size: file.size
+          };
+          
+          state.images.push(imageData);
+          renderThumbnail(imageData);
+          updateUI();
+        };
+        
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Generate a unique ID
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).substr(2);
+    }
+
+    // Render a thumbnail for an image
+    function renderThumbnail(imageData) {
+      const thumbnail = document.createElement('div');
+      thumbnail.className = 'thumbnail bg-white dark:bg-gray-700 rounded-lg overflow-hidden shadow-sm border border-gray-200 dark:border-gray-600 cursor-move';
+      thumbnail.draggable = true;
+      thumbnail.dataset.id = imageData.id;
+      
+      thumbnail.innerHTML = `
+        <div class="relative aspect-square">
+          <img src="${imageData.dataUrl}" alt="${imageData.name}" class="w-full h-full object-cover">
+          <button class="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 thumbnail-remove transition-opacity">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+          <button class="absolute top-2 left-2 bg-pink-500 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 thumbnail-preview transition-opacity">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="p-2">
+          <p class="text-xs text-gray-600 dark:text-gray-400 truncate">${imageData.name}</p>
+          <p class="text-xs text-gray-500 dark:text-gray-500">${formatFileSize(imageData.size)}</p>
+        </div>
+      `;
+      
+      // Add event listeners for the thumbnail
+      const removeBtn = thumbnail.querySelector('.thumbnail-remove');
+      const previewBtn = thumbnail.querySelector('.thumbnail-preview');
+      
+      removeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        removeImage(imageData.id);
+      });
+      
+      previewBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        previewImage(imageData);
+      });
+      
+      thumbnail.addEventListener('mouseenter', () => {
+        removeBtn.classList.remove('opacity-0');
+        previewBtn.classList.remove('opacity-0');
+      });
+      
+      thumbnail.addEventListener('mouseleave', () => {
+        removeBtn.classList.add('opacity-0');
+        previewBtn.classList.add('opacity-0');
+      });
+      
+      // Drag and drop for reordering
+      thumbnail.addEventListener('dragstart', handleDragStart);
+      thumbnail.addEventListener('dragover', handleThumbnailDragOver);
+      thumbnail.addEventListener('dragenter', handleThumbnailDragEnter);
+      thumbnail.addEventListener('dragleave', handleThumbnailDragLeave);
+      thumbnail.addEventListener('drop', handleThumbnailDrop);
+      thumbnail.addEventListener('dragend', handleThumbnailDragEnd);
+      
+      elements.thumbnailsList.appendChild(thumbnail);
+    }
+
+    // Drag and drop handlers for reordering
+    let dragSrcElement = null;
+
+    function handleDragStart(e) {
+      dragSrcElement = this;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/html', this.innerHTML);
+      this.classList.add('sortable-chosen');
+    }
+
+    function handleThumbnailDragOver(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      return false;
+    }
+
+    function handleThumbnailDragEnter(e) {
+      this.classList.add('sortable-ghost');
+    }
+
+    function handleThumbnailDragLeave(e) {
+      this.classList.remove('sortable-ghost');
+    }
+
+    function handleThumbnailDrop(e) {
+      e.stopPropagation();
+      
+      if (dragSrcElement !== this) {
+        const thumbnails = Array.from(elements.thumbnailsList.children);
+        const srcIndex = thumbnails.indexOf(dragSrcElement);
+        const destIndex = thumbnails.indexOf(this);
+        
+        // Reorder images in state
+        const image = state.images[srcIndex];
+        state.images.splice(srcIndex, 1);
+        state.images.splice(destIndex, 0, image);
+        
+        // Reorder DOM
+        if (srcIndex < destIndex) {
+          elements.thumbnailsList.insertBefore(dragSrcElement, this.nextSibling);
+        } else {
+          elements.thumbnailsList.insertBefore(dragSrcElement, this);
+        }
+      }
+      
+      this.classList.remove('sortable-ghost');
+      return false;
+    }
+
+    function handleThumbnailDragEnd(e) {
+      Array.from(elements.thumbnailsList.children).forEach(thumb => {
+        thumb.classList.remove('sortable-chosen', 'sortable-ghost');
+      });
+    }
+
+    // Remove an image
+    function removeImage(id) {
+      state.images = state.images.filter(img => img.id !== id);
+      const thumbnail = elements.thumbnailsList.querySelector(`[data-id="${id}"]`);
+      if (thumbnail) thumbnail.remove();
+      updateUI();
+    }
+
+    // Clear all images
+    function clearAllImages() {
+      if (state.images.length === 0) return;
+      
+      if (confirm('Are you sure you want to remove all images?')) {
+        state.images = [];
+        elements.thumbnailsList.innerHTML = '';
+        updateUI();
+      }
+    }
+
+    // Preview an image
+    function previewImage(imageData) {
+      elements.previewImage.src = imageData.dataUrl;
+      elements.previewModal.classList.remove('hidden');
+    }
+
+    // Close preview
+    function closePreview() {
+      elements.previewModal.classList.add('hidden');
+    }
+
+    // Update UI based on state
+    function updateUI() {
+      const hasImages = state.images.length > 0;
+      
+      if (hasImages) {
+        elements.thumbnailsContainer.classList.remove('hidden');
+        elements.imageCount.textContent = `(${state.images.length})`;
+      } else {
+        elements.thumbnailsContainer.classList.add('hidden');
+      }
+      
+      elements.generateBtn.disabled = !hasImages || state.isGenerating;
+      updateEstimatedSize();
+    }
+
+    // Update quality value display
+    function updateQualityValue() {
+      elements.qualityValue.textContent = elements.quality.value;
+    }
+
+    // Estimate PDF size
+    function updateEstimatedSize() {
+      if (state.images.length === 0) {
+        elements.estimatedSize.textContent = 'Estimated: -- MB';
+        return;
+      }
+      
+      // Rough estimation based on image sizes and quality
+      let totalSize = 0;
+      state.images.forEach(img => {
+        // Factor in quality and compression for PDF
+        totalSize += img.size * parseFloat(elements.quality.value) * 0.7;
+      });
+      
+      // Add some overhead for PDF structure
+      totalSize += 50 * 1024; // 50KB overhead
+      
+      elements.estimatedSize.textContent = `Estimated: ${formatFileSize(totalSize)}`;
+    }
+
+    // Format file size
+    function formatFileSize(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    // Generate PDF
+    async function generatePDF() {
+      if (state.images.length === 0 || state.isGenerating) return;
+      
+      state.isGenerating = true;
+      state.cancelGeneration = false;
+      updateUI();
+      
+      // Show progress
+      elements.progressContainer.classList.remove('hidden');
+      elements.downloadLinkContainer.classList.add('hidden');
+      updateProgress(0);
+      
+      try {
+        // Check if pdf-lib is available
+        if (typeof PDFLib === 'undefined') {
+          throw new Error('PDF library not loaded. Please check your internet connection.');
+        }
+        
+        const { PDFDocument, rgb } = PDFLib;
+        
+        // Create a new PDF document
+        const pdfDoc = await PDFDocument.create();
+        
+        // Get page dimensions based on settings
+        const pageSize = elements.pageSize.value;
+        const orientation = elements.orientation.value;
+        const fitMode = elements.fitMode.value;
+        const quality = parseFloat(elements.quality.value);
+        
+        let pageWidth, pageHeight;
+        
+        if (pageSize === 'A4') {
+          pageWidth = 595.28; // A4 width in points
+          pageHeight = 841.89; // A4 height in points
+        } else { // Letter
+          pageWidth = 612; // Letter width in points
+          pageHeight = 792; // Letter height in points
+        }
+        
+        if (orientation === 'landscape') {
+          [pageWidth, pageHeight] = [pageHeight, pageWidth];
+        }
+        
+        // Add margins (0.5 inch ≈ 36 points)
+        const margin = 36;
+        const contentWidth = pageWidth - (2 * margin);
+        const contentHeight = pageHeight - (2 * margin);
+        
+        // Process each image
+        for (let i = 0; i < state.images.length; i++) {
+          if (state.cancelGeneration) {
+            throw new Error('PDF generation cancelled');
+          }
+          
+          const imageData = state.images[i];
+          
+          // Create a new page for each image
+          const page = pdfDoc.addPage([pageWidth, pageHeight]);
+          
+          // Draw image on page
+          await drawImageOnPage(pdfDoc, page, imageData, {
+            x: margin,
+            y: margin,
+            width: contentWidth,
+            height: contentHeight,
+            fitMode,
+            quality
+          });
+          
+          // Update progress
+          updateProgress((i + 1) / state.images.length * 100);
+        }
+        
+        // Save the PDF
+        const pdfBytes = await pdfDoc.save();
+        
+        // Create blob and download link
+        const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const pdfUrl = URL.createObjectURL(pdfBlob);
+        const filename = elements.filename.value || 'IMGzer-export.pdf';
+        
+        // Set up download link
+        elements.downloadLink.href = pdfUrl;
+        elements.downloadLink.download = filename;
+        elements.downloadLink.textContent = `Download ${filename}`;
+        
+        // Store blob URL for new tab opening
+        elements.downloadLink.dataset.blobUrl = pdfUrl;
+        
+        // Show download options
+        elements.progressContainer.classList.add('hidden');
+        elements.downloadLinkContainer.classList.remove('hidden');
+        
+        // Auto-download for desktop browsers
+        if (!isMobile()) {
+          elements.downloadLink.click();
+        }
+        
+      } catch (error) {
+        console.error('PDF generation error:', error);
+        alert(`Error generating PDF: ${error.message}`);
+        
+        elements.progressContainer.classList.add('hidden');
+      } finally {
+        state.isGenerating = false;
+        updateUI();
+      }
+    }
+
+    // Draw image on PDF page
+    async function drawImageOnPage(pdfDoc, page, imageData, options) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        
+        img.onload = async function() {
+          try {
+            // Fix EXIF orientation if needed
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Set canvas dimensions to match image
+            canvas.width = img.width;
+            canvas.height = img.height;
+            
+            // Draw image to canvas (this automatically handles EXIF orientation in most browsers)
+            ctx.drawImage(img, 0, 0, img.width, img.height);
+            
+            // Calculate dimensions for PDF page
+            let drawWidth, drawHeight, drawX, drawY;
+            
+            const imageAspect = img.width / img.height;
+            const contentAspect = options.width / options.height;
+            
+            if (options.fitMode === 'cover') {
+              // Cover: fill the entire content area, cropping if necessary
+              if (imageAspect > contentAspect) {
+                // Image is wider than content area
+                drawHeight = options.height;
+                drawWidth = drawHeight * imageAspect;
+                drawX = options.x + (options.width - drawWidth) / 2;
+                drawY = options.y;
+              } else {
+                // Image is taller than content area
+                drawWidth = options.width;
+                drawHeight = drawWidth / imageAspect;
+                drawX = options.x;
+                drawY = options.y + (options.height - drawHeight) / 2;
+              }
+            } else {
+              // Contain: fit entire image within content area
+              if (imageAspect > contentAspect) {
+                // Image is wider than content area
+                drawWidth = options.width;
+                drawHeight = drawWidth / imageAspect;
+                drawX = options.x;
+                drawY = options.y + (options.height - drawHeight) / 2;
+              } else {
+                // Image is taller than content area
+                drawHeight = options.height;
+                drawWidth = drawHeight * imageAspect;
+                drawX = options.x + (options.width - drawWidth) / 2;
+                drawY = options.y;
+              }
+            }
+            
+            // Convert canvas to JPEG with specified quality
+            const jpegDataUrl = canvas.toDataURL('image/jpeg', options.quality);
+            
+            // Embed the image in the PDF
+            const jpegImage = await pdfDoc.embedJpg(jpegDataUrl);
+            
+            // Draw the image on the page
+            page.drawImage(jpegImage, {
+              x: drawX,
+              y: drawY,
+              width: drawWidth,
+              height: drawHeight,
+            });
+            
+            resolve();
+          } catch (error) {
+            reject(error);
+          }
+        };
+        
+        img.onerror = function() {
+          reject(new Error('Failed to load image'));
+        };
+        
+        img.src = imageData.dataUrl;
+      });
+    }
+
+    // Cancel PDF generation
+    function cancelPDFGeneration() {
+      state.cancelGeneration = true;
+      elements.progressContainer.classList.add('hidden');
+    }
+
+    // Update progress bar
+    function updateProgress(percent) {
+      const roundedPercent = Math.round(percent);
+      elements.progressBar.style.width = `${roundedPercent}%`;
+      elements.progressPercent.textContent = `${roundedPercent}%`;
+    }
+
+    // Open PDF in new tab
+    function openPDFInNewTab() {
+      const blobUrl = elements.downloadLink.dataset.blobUrl;
+      if (blobUrl) {
+        window.open(blobUrl, '_blank');
+      }
+    }
+
+    // Toggle dark mode
+    function toggleDarkMode() {
+      state.darkMode = !state.darkMode;
+      applyDarkMode(state.darkMode);
+      localStorage.setItem('darkMode', state.darkMode);
+    }
+
+    // Apply dark mode
+    function applyDarkMode(isDark) {
+      if (isDark) {
+        document.documentElement.classList.add('dark');
+        elements.sunIcon.classList.add('hidden');
+        elements.moonIcon.classList.remove('hidden');
+      } else {
+        document.documentElement.classList.remove('dark');
+        elements.sunIcon.classList.remove('hidden');
+        elements.moonIcon.classList.add('hidden');
+      }
+    }
+
+    // Check if mobile device
+    function isMobile() {
+      return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    }
+
+    // Handle keyboard shortcuts
+    function handleKeyboardShortcuts(e) {
+      // Escape key to close preview
+      if (e.key === 'Escape' && !elements.previewModal.classList.contains('hidden')) {
+        closePreview();
+      }
+      
+      // Ctrl+Z to undo remove (would need to implement undo stack)
+      // This is a placeholder for future enhancement
+    }
+
+    // Initialize the app when DOM is loaded
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+  </html>
