@@ -7,6 +7,11 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
   <script src="https://unpkg.com/downloadjs@1.4.7"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+    }
+  </script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
     :root {
@@ -35,6 +40,16 @@
     .sortable-chosen {
       box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
     }
+    /* Glass morphism effect */
+    .glass {
+      background: rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .dark .glass {
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
     /* Dark mode styles */
     .dark .drag-active {
       background-color: rgba(236, 72, 153, 0.2);
@@ -60,15 +75,26 @@
     .custom-scrollbar::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
+    /* Drag handle styles */
+    .drag-handle {
+      cursor: grab;
+      transition: all 0.2s ease;
+    }
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+    .drag-handle:hover {
+      color: #ec4899;
+    }
   </style>
 </head>
-<body class="bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 transition-colors duration-200">
+<body class="bg-gradient-to-br from-white to-gray-100 dark:from-gray-900 dark:to-gray-800 text-gray-800 dark:text-gray-200 transition-colors duration-200 min-h-screen">
   <div class="container mx-auto px-4 py-6 max-w-6xl">
     <!-- Header -->
     <header class="flex flex-col sm:flex-row justify-between items-center mb-8">
       <h1 class="text-3xl font-bold text-pink-500 mb-4 sm:mb-0">IMGzer</h1>
       <div class="flex items-center space-x-4">
-        <button id="themeToggle" class="p-2 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+        <button id="themeToggle" class="p-2 rounded-full bg-white/50 dark:bg-gray-800/50 glass hover:bg-white/70 dark:hover:bg-gray-700/50 transition-all duration-200 shadow-sm">
           <svg id="sunIcon" class="w-5 h-5 text-yellow-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
             <path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd"></path>
           </svg>
@@ -83,7 +109,7 @@
       <!-- Left Column - Image Upload & Thumbnails -->
       <div class="lg:col-span-2">
         <!-- Upload Area -->
-        <div id="uploadArea" class="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg p-8 text-center mb-6 transition-colors">
+        <div id="uploadArea" class="glass border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl p-8 text-center mb-6 transition-all duration-200">
           <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true">
             <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
@@ -94,19 +120,22 @@
             </label>
             <p class="pl-1">or drag and drop</p>
           </div>
-          <p class="text-xs text-gray-500 dark:text-gray-500 mt-2">JPEG, PNG, WebP, GIF up to 10MB each</p>
-          <button id="pasteBtn" class="mt-4 bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors">Paste from clipboard</button>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">JPEG, PNG, WebP, GIF up to 10MB each</p>
+          <button id="pasteBtn" class="mt-4 bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">Paste from clipboard</button>
         </div>
 
         <!-- Thumbnails List -->
-        <div id="thumbnailsContainer" class="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 min-h-[200px] hidden">
+        <div id="thumbnailsContainer" class="glass rounded-xl p-4 min-h-[200px] hidden">
           <h2 class="text-lg font-semibold mb-4">Images <span id="imageCount" class="text-pink-500">(0)</span></h2>
-          <div id="thumbnailsList" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 max-h-[400px] overflow-y-auto custom-scrollbar">
+          <div id="thumbnailsList" class="space-y-3 max-h-[400px] overflow-y-auto custom-scrollbar">
             <!-- Thumbnails will be added here dynamically -->
           </div>
-          <div class="mt-4 flex justify-between">
+          <div class="mt-4 flex justify-between items-center">
             <button id="clearAllBtn" class="text-red-500 hover:text-red-700 text-sm font-medium">Clear All</button>
-            <div class="text-sm text-gray-500 dark:text-gray-400">
+            <div class="text-sm text-gray-500 dark:text-gray-400 flex items-center">
+              <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11l5-5m0 0l5 5m-5-5v12"></path>
+              </svg>
               Drag to reorder
             </div>
           </div>
@@ -115,19 +144,19 @@
 
       <!-- Right Column - Settings -->
       <div class="lg:col-span-1">
-        <div class="bg-gray-50 dark:bg-gray-800 rounded-lg p-6 sticky top-6">
+        <div class="glass rounded-xl p-6 sticky top-6">
           <h2 class="text-lg font-semibold mb-4">PDF Settings</h2>
           
           <!-- Filename -->
           <div class="mb-4">
             <label for="filename" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Filename</label>
-            <input type="text" id="filename" value="IMGzer-export.pdf" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-pink-500 focus:border-pink-500 dark:bg-gray-700 dark:text-white">
+            <input type="text" id="filename" value="IMGzer-export.pdf" class="w-full px-3 py-2 bg-white/50 dark:bg-gray-800/50 border border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 dark:text-white transition-colors">
           </div>
 
           <!-- Page Size -->
           <div class="mb-4">
             <label for="pageSize" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Page Size</label>
-            <select id="pageSize" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-pink-500 focus:border-pink-500 dark:bg-gray-700 dark:text-white">
+            <select id="pageSize" class="w-full px-3 py-2 bg-white/50 dark:bg-gray-800/50 border border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 dark:text-white transition-colors">
               <option value="A4">A4</option>
               <option value="Letter">Letter</option>
             </select>
@@ -136,7 +165,7 @@
           <!-- Orientation -->
           <div class="mb-4">
             <label for="orientation" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Orientation</label>
-            <select id="orientation" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-pink-500 focus:border-pink-500 dark:bg-gray-700 dark:text-white">
+            <select id="orientation" class="w-full px-3 py-2 bg-white/50 dark:bg-gray-800/50 border border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 dark:text-white transition-colors">
               <option value="portrait">Portrait</option>
               <option value="landscape">Landscape</option>
             </select>
@@ -145,7 +174,7 @@
           <!-- Fit Mode -->
           <div class="mb-4">
             <label for="fitMode" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Image Fit</label>
-            <select id="fitMode" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-pink-500 focus:border-pink-500 dark:bg-gray-700 dark:text-white">
+            <select id="fitMode" class="w-full px-3 py-2 bg-white/50 dark:bg-gray-800/50 border border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 dark:text-white transition-colors">
               <option value="contain">Contain (fit entire image)</option>
               <option value="cover">Cover (fill page)</option>
             </select>
@@ -155,9 +184,9 @@
           <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Quality Preset</label>
             <div class="flex space-x-2">
-              <button data-quality="0.7" class="quality-preset flex-1 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 py-2 px-3 rounded text-sm transition-colors">Low</button>
-              <button data-quality="0.85" class="quality-preset flex-1 bg-pink-500 text-white py-2 px-3 rounded text-sm transition-colors">Medium</button>
-              <button data-quality="1.0" class="quality-preset flex-1 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 py-2 px-3 rounded text-sm transition-colors">High</button>
+              <button data-quality="0.7" class="quality-preset flex-1 bg-gray-200/50 dark:bg-gray-700/50 hover:bg-gray-300/50 dark:hover:bg-gray-600/50 text-gray-800 dark:text-gray-200 py-2 px-3 rounded-lg text-sm transition-all duration-200">Low</button>
+              <button data-quality="0.85" class="quality-preset flex-1 bg-pink-500 text-white py-2 px-3 rounded-lg text-sm transition-all duration-200 shadow-sm">Medium</button>
+              <button data-quality="1.0" class="quality-preset flex-1 bg-gray-200/50 dark:bg-gray-700/50 hover:bg-gray-300/50 dark:hover:bg-gray-600/50 text-gray-800 dark:text-gray-200 py-2 px-3 rounded-lg text-sm transition-all duration-200">High</button>
             </div>
           </div>
 
@@ -171,7 +200,7 @@
           </div>
 
           <!-- Generate Button -->
-          <button id="generateBtn" class="w-full bg-pink-500 hover:bg-pink-600 text-white font-medium py-3 px-4 rounded-md transition-colors flex justify-center items-center disabled:opacity-50 disabled:cursor-not-allowed">
+          <button id="generateBtn" class="w-full bg-pink-500 hover:bg-pink-600 text-white font-medium py-3 px-4 rounded-lg transition-all duration-200 flex justify-center items-center disabled:opacity-50 disabled:cursor-not-allowed shadow-sm">
             Generate & Download PDF
           </button>
 
@@ -189,7 +218,7 @@
 
           <!-- Download Link -->
           <div id="downloadLinkContainer" class="mt-4 hidden text-center">
-            <a id="downloadLink" class="inline-block bg-green-500 hover:bg-green-600 text-white font-medium py-2 px-4 rounded-md transition-colors">Download PDF</a>
+            <a id="downloadLink" class="inline-block bg-green-500 hover:bg-green-600 text-white font-medium py-2 px-4 rounded-lg transition-colors shadow-sm">Download PDF</a>
             <button id="newTabBtn" class="mt-2 block w-full text-pink-500 hover:text-pink-700 text-sm font-medium">Open in new tab</button>
           </div>
         </div>
@@ -198,7 +227,7 @@
 
     <!-- Image Preview Modal -->
     <div id="previewModal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 hidden p-4">
-      <div class="bg-white dark:bg-gray-800 rounded-lg max-w-4xl max-h-full overflow-auto">
+      <div class="glass rounded-xl max-w-4xl max-h-full overflow-auto">
         <div class="flex justify-between items-center p-4 border-b border-gray-200 dark:border-gray-700">
           <h3 class="text-lg font-medium">Image Preview</h3>
           <button id="closePreview" class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
@@ -300,8 +329,8 @@
           
           // Update active state
           elements.qualityPresets.forEach(p => p.classList.remove('bg-pink-500', 'text-white'));
-          elements.qualityPresets.forEach(p => p.classList.add('bg-gray-200', 'dark:bg-gray-700', 'text-gray-800', 'dark:text-gray-200'));
-          preset.classList.remove('bg-gray-200', 'dark:bg-gray-700', 'text-gray-800', 'dark:text-gray-200');
+          elements.qualityPresets.forEach(p => p.classList.add('bg-gray-200/50', 'dark:bg-gray-700/50', 'text-gray-800', 'dark:text-gray-200'));
+          preset.classList.remove('bg-gray-200/50', 'dark:bg-gray-700/50', 'text-gray-800', 'dark:text-gray-200');
           preset.classList.add('bg-pink-500', 'text-white');
         });
       });
@@ -399,8 +428,16 @@
         imageFiles.splice(imageFiles.indexOf(oversizedFiles[0]), oversizedFiles.length);
       }
       
-      // Process each file
-      imageFiles.forEach(file => {
+      // Process each file in sequence to maintain order
+      let processedCount = 0;
+      
+      function processNextFile() {
+        if (processedCount >= imageFiles.length) {
+          updateUI();
+          return;
+        }
+        
+        const file = imageFiles[processedCount];
         const reader = new FileReader();
         
         reader.onload = function(e) {
@@ -414,11 +451,14 @@
           
           state.images.push(imageData);
           renderThumbnail(imageData);
-          updateUI();
+          processedCount++;
+          processNextFile();
         };
         
         reader.readAsDataURL(file);
-      });
+      }
+      
+      processNextFile();
     }
 
     // Generate a unique ID
@@ -429,34 +469,44 @@
     // Render a thumbnail for an image
     function renderThumbnail(imageData) {
       const thumbnail = document.createElement('div');
-      thumbnail.className = 'thumbnail bg-white dark:bg-gray-700 rounded-lg overflow-hidden shadow-sm border border-gray-200 dark:border-gray-600 cursor-move';
+      thumbnail.className = 'thumbnail bg-white/50 dark:bg-gray-700/50 rounded-lg p-3 border border-gray-200 dark:border-gray-600 cursor-move transition-all duration-200';
       thumbnail.draggable = true;
       thumbnail.dataset.id = imageData.id;
       
       thumbnail.innerHTML = `
-        <div class="relative aspect-square">
-          <img src="${imageData.dataUrl}" alt="${imageData.name}" class="w-full h-full object-cover">
-          <button class="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 thumbnail-remove transition-opacity">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+        <div class="flex items-center space-x-3">
+          <div class="drag-handle flex-shrink-0 text-gray-400 hover:text-pink-500 transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"></path>
             </svg>
-          </button>
-          <button class="absolute top-2 left-2 bg-pink-500 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 thumbnail-preview transition-opacity">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-            </svg>
-          </button>
-        </div>
-        <div class="p-2">
-          <p class="text-xs text-gray-600 dark:text-gray-400 truncate">${imageData.name}</p>
-          <p class="text-xs text-gray-500 dark:text-gray-500">${formatFileSize(imageData.size)}</p>
+          </div>
+          <div class="flex-shrink-0 w-12 h-12 rounded overflow-hidden border border-gray-300 dark:border-gray-600">
+            <img src="${imageData.dataUrl}" alt="${imageData.name}" class="w-full h-full object-cover">
+          </div>
+          <div class="flex-grow min-w-0">
+            <p class="text-sm font-medium text-gray-900 dark:text-white truncate">${imageData.name}</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400">${formatFileSize(imageData.size)}</p>
+          </div>
+          <div class="flex space-x-1">
+            <button class="thumbnail-preview p-1 text-gray-400 hover:text-pink-500 transition-colors" title="Preview">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+              </svg>
+            </button>
+            <button class="thumbnail-remove p-1 text-gray-400 hover:text-red-500 transition-colors" title="Remove">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+              </svg>
+            </button>
+          </div>
         </div>
       `;
       
       // Add event listeners for the thumbnail
       const removeBtn = thumbnail.querySelector('.thumbnail-remove');
       const previewBtn = thumbnail.querySelector('.thumbnail-preview');
+      const dragHandle = thumbnail.querySelector('.drag-handle');
       
       removeBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -468,17 +518,11 @@
         previewImage(imageData);
       });
       
-      thumbnail.addEventListener('mouseenter', () => {
-        removeBtn.classList.remove('opacity-0');
-        previewBtn.classList.remove('opacity-0');
+      // Make only the drag handle draggable
+      dragHandle.addEventListener('mousedown', (e) => {
+        thumbnail.draggable = true;
       });
       
-      thumbnail.addEventListener('mouseleave', () => {
-        removeBtn.classList.add('opacity-0');
-        previewBtn.classList.add('opacity-0');
-      });
-      
-      // Drag and drop for reordering
       thumbnail.addEventListener('dragstart', handleDragStart);
       thumbnail.addEventListener('dragover', handleThumbnailDragOver);
       thumbnail.addEventListener('dragenter', handleThumbnailDragEnter);
@@ -493,6 +537,12 @@
     let dragSrcElement = null;
 
     function handleDragStart(e) {
+      // Only allow dragging from the handle
+      if (!e.target.closest('.drag-handle') && e.target.className !== 'drag-handle') {
+        e.preventDefault();
+        return;
+      }
+      
       dragSrcElement = this;
       e.dataTransfer.effectAllowed = 'move';
       e.dataTransfer.setData('text/html', this.innerHTML);
@@ -515,22 +565,25 @@
 
     function handleThumbnailDrop(e) {
       e.stopPropagation();
+      e.preventDefault();
       
       if (dragSrcElement !== this) {
         const thumbnails = Array.from(elements.thumbnailsList.children);
         const srcIndex = thumbnails.indexOf(dragSrcElement);
         const destIndex = thumbnails.indexOf(this);
         
-        // Reorder images in state
-        const image = state.images[srcIndex];
-        state.images.splice(srcIndex, 1);
-        state.images.splice(destIndex, 0, image);
-        
-        // Reorder DOM
-        if (srcIndex < destIndex) {
-          elements.thumbnailsList.insertBefore(dragSrcElement, this.nextSibling);
-        } else {
-          elements.thumbnailsList.insertBefore(dragSrcElement, this);
+        if (srcIndex !== -1 && destIndex !== -1) {
+          // Reorder images in state
+          const image = state.images[srcIndex];
+          state.images.splice(srcIndex, 1);
+          state.images.splice(destIndex, 0, image);
+          
+          // Reorder DOM
+          if (srcIndex < destIndex) {
+            elements.thumbnailsList.insertBefore(dragSrcElement, this.nextSibling);
+          } else {
+            elements.thumbnailsList.insertBefore(dragSrcElement, this);
+          }
         }
       }
       
@@ -674,7 +727,7 @@
         const contentWidth = pageWidth - (2 * margin);
         const contentHeight = pageHeight - (2 * margin);
         
-        // Process each image
+        // Process each image in the exact order they appear in state.images
         for (let i = 0; i < state.images.length; i++) {
           if (state.cancelGeneration) {
             throw new Error('PDF generation cancelled');
@@ -871,9 +924,6 @@
       if (e.key === 'Escape' && !elements.previewModal.classList.contains('hidden')) {
         closePreview();
       }
-      
-      // Ctrl+Z to undo remove (would need to implement undo stack)
-      // This is a placeholder for future enhancement
     }
 
     // Initialize the app when DOM is loaded
